@@ -4,11 +4,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Chargement...</title>
+  <title>Downloading...</title>
 </head>
 <body>
-  <h2>Chargement du projet...</h2>
-  <p id="status">Récupération des fichiers...</p>
+  <h2>Loading project...</h2>
+  <p id="status">recuperating files...</p>
 
   <script>
     async function loadProject() {
@@ -27,7 +27,7 @@
         const response = await fetch(parts[i]);
 
         if (!response.ok) {
-          throw new Error("Impossible de charger " + parts[i]);
+          throw new Error("loading error " + parts[i]);
         }
 
         buffers.push(await response.arrayBuffer());

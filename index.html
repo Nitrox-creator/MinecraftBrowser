@@ -1,0 +1,53 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chargement...</title>
+</head>
+<body>
+  <h2>Chargement du projet...</h2>
+  <p id="status">Récupération des fichiers...</p>
+
+  <script>
+    async function loadProject() {
+      const parts = [
+        "index.html.part1",
+        "index.html.part2",
+        "index.html.part3"
+      ];
+
+      const buffers = [];
+
+      for (let i = 0; i < parts.length; i++) {
+        document.getElementById("status").textContent =
+          `Téléchargement de la partie ${i + 1}/3...`;
+
+        const response = await fetch(parts[i]);
+
+        if (!response.ok) {
+          throw new Error("Impossible de charger " + parts[i]);
+        }
+
+        buffers.push(await response.arrayBuffer());
+      }
+
+      document.open();
+      document.write(
+        new TextDecoder().decode(
+          new Uint8Array(
+            await new Blob(buffers).arrayBuffer()
+          )
+        )
+      );
+      document.close();
+    }
+
+    loadProject().catch(error => {
+      document.getElementById("status").textContent =
+        "Erreur : " + error.message;
+    });
+  </script>
+</body>
+</html>

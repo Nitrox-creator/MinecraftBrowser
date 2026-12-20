@@ -19,7 +19,7 @@ public class MainActivity extends Activity {
         webView.setWebChromeClient(new WebChromeClient());
         webView.setWebViewClient(new WebViewClient());
         setContentView(webView);
-        webView.loadUrl("https://nitrox-creator.github.io/MinecraftBrowser/");
+        webView.loadUrl("file:///android_asset/index.html");
     }
 
     @Override

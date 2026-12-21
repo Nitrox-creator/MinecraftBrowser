@@ -1773,10 +1773,14 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
 		<div><strong>Rotate your device</strong>Eaglercraft requires landscape mode on phones.</div>
 	</div>
 
-<div id="dl_html_wrap" style="position:fixed;right:12px;bottom:12px;z-index:2147483000;">
+<div id="dl_html_wrap" style="position:fixed;right:12px;bottom:12px;z-index:2147483000;display:flex;flex-direction:column;gap:8px;align-items:flex-end;">
 	<button id="dl_html_btn" type="button" style="appearance:none;border:1px solid rgba(255,255,255,0.25);border-radius:999px;background:rgba(0,0,0,0.55);color:#fff;font:600 13px/1 system-ui,sans-serif;padding:10px 16px;cursor:pointer;display:flex;align-items:center;gap:8px;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);transition:background .2s,transform .15s;" onmouseover="this.style.background='rgba(255,255,255,0.18)'" onmouseout="this.style.background='rgba(0,0,0,0.55)'" onmousedown="this.style.transform='scale(0.96)'" onmouseup="this.style.transform='scale(1)'">
 		<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
 		Télécharger le jeu (HTML)
+	</button>
+	<button id="dl_zip_btn" type="button" style="appearance:none;border:1px solid rgba(255,255,255,0.25);border-radius:999px;background:rgba(0,0,0,0.55);color:#fff;font:600 13px/1 system-ui,sans-serif;padding:10px 16px;cursor:pointer;display:flex;align-items:center;gap:8px;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);transition:background .2s,transform .15s;" onmouseover="this.style.background='rgba(255,255,255,0.18)'" onmouseout="this.style.background='rgba(0,0,0,0.55)'" onmousedown="this.style.transform='scale(0.96)'" onmouseup="this.style.transform='scale(1)'">
+		<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/></svg>
+		Télécharger en ZIP
 	</button>
 </div>
 <script type="text/javascript">
@@ -1807,6 +1811,99 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
 		}).finally(function () {
 			btn.disabled = false;
 			btn.style.opacity = original;
+		});
+	});
+})();
+</script>
+
+<script type="text/javascript">
+(function () {
+	"use strict";
+	var btn = document.getElementById("dl_zip_btn");
+	if (!btn || btn.dataset.bound) return;
+	btn.dataset.bound = "1";
+
+	var crcTable = null;
+	function crc32(chunk, crc) {
+		if (!crcTable) {
+			crcTable = new Uint32Array(256);
+			for (var n = 0; n < 256; n++) {
+				var c = n;
+				for (var k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+				crcTable[n] = c >>> 0;
+			}
+		}
+		var t = crc ^ 0xFFFFFFFF;
+		for (var i = 0; i < chunk.length; i++) t = crcTable[(t ^ chunk[i]) & 0xFF] ^ (t >>> 8);
+		return (t ^ 0xFFFFFFFF) >>> 0;
+	}
+
+	function set32(arr, off, v) {
+		arr[off] = v & 255; arr[off + 1] = (v >>> 8) & 255;
+		arr[off + 2] = (v >>> 16) & 255; arr[off + 3] = (v >>> 24) & 255;
+	}
+	function set16(arr, off, v) { arr[off] = v & 255; arr[off + 1] = (v >>> 8) & 255; }
+
+	function dosDateTime(d) {
+		var time = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+		var date = (((d.getFullYear() - 1980) & 0x7F) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+		return { time: time & 0xFFFF, date: date & 0xFFFF };
+	}
+
+	async function rawDeflate(bytes) {
+		var cs = new CompressionStream("deflate");
+		var out = await new Response(new Blob([bytes]).stream().pipeThrough(cs)).arrayBuffer();
+		// Strip the 2-byte zlib header and the 4-byte Adler trailer: ZIP expects raw DEFLATE.
+		return new Uint8Array(out, 2, out.byteLength - 6);
+	}
+
+	btn.addEventListener("click", function () {
+		btn.disabled = true;
+		btn.style.opacity = "0.6";
+		Promise.resolve().then(async function () {
+			var resp = await fetch(location.href, { cache: "no-cache" });
+			if (!resp.ok) throw new Error("HTTP " + resp.status);
+			var raw = new Uint8Array(await resp.arrayBuffer());
+			var crc = crc32(raw, 0);
+			var method = 8, data = null;
+			if (typeof CompressionStream === "function") {
+				try { data = await rawDeflate(raw); } catch (e) { data = null; }
+			}
+			if (!data || data.length >= raw.length) { method = 0; data = raw; }
+			var now = dosDateTime(new Date());
+			var name = "eaglercraft.html";
+			var nameBytes = new TextEncoder().encode(name);
+
+			var lh = new Uint8Array(30);
+			set32(lh, 0, 0x04034b50); set16(lh, 4, 20); set16(lh, 6, 0);
+			set16(lh, 8, method); set16(lh, 10, now.time); set16(lh, 12, now.date);
+			set32(lh, 14, crc); set32(lh, 18, data.length); set32(lh, 22, raw.length);
+			set16(lh, 26, nameBytes.length); set16(lh, 28, 0);
+
+			var cd = new Uint8Array(46);
+			set32(cd, 0, 0x02014b50); set16(cd, 4, 20); set16(cd, 6, 20); set16(cd, 8, 0);
+			set16(cd, 10, method); set16(cd, 12, now.time); set16(cd, 14, now.date);
+			set32(cd, 16, crc); set32(cd, 20, data.length); set32(cd, 24, raw.length);
+			set16(cd, 28, nameBytes.length); set16(cd, 30, 0); set16(cd, 32, 0);
+			set16(cd, 34, 0); set16(cd, 36, 0); set32(cd, 38, 0); set32(cd, 42, 30);
+
+			var eocd = new Uint8Array(22);
+			set32(eocd, 0, 0x06054b50); set16(eocd, 4, 0); set16(eocd, 6, 0);
+			set16(eocd, 8, 1); set16(eocd, 10, 1);
+			set32(eocd, 12, 46 + nameBytes.length); set32(eocd, 16, 30 + nameBytes.length + data.length);
+			set16(eocd, 20, 0);
+
+			var zip = new Blob([lh, nameBytes, data, cd, nameBytes, eocd], { type: "application/zip" });
+			var url = URL.createObjectURL(zip);
+			var a = document.createElement("a");
+			a.href = url; a.download = "eaglercraft.zip";
+			document.body.appendChild(a); a.click(); a.remove();
+			setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+		}).catch(function (e) {
+			alert("Le téléchargement ZIP a échoué : " + ((e && e.message) || e));
+		}).finally(function () {
+			btn.disabled = false;
+			btn.style.opacity = "";
 		});
 	});
 })();

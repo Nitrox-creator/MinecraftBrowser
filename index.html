@@ -1772,5 +1772,45 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
 		<div class="phone" aria-hidden="true"></div>
 		<div><strong>Rotate your device</strong>Eaglercraft requires landscape mode on phones.</div>
 	</div>
+
+<div id="dl_html_wrap" style="position:fixed;right:12px;bottom:12px;z-index:2147483000;">
+	<button id="dl_html_btn" type="button" style="appearance:none;border:1px solid rgba(255,255,255,0.25);border-radius:999px;background:rgba(0,0,0,0.55);color:#fff;font:600 13px/1 system-ui,sans-serif;padding:10px 16px;cursor:pointer;display:flex;align-items:center;gap:8px;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);transition:background .2s,transform .15s;" onmouseover="this.style.background='rgba(255,255,255,0.18)'" onmouseout="this.style.background='rgba(0,0,0,0.55)'" onmousedown="this.style.transform='scale(0.96)'" onmouseup="this.style.transform='scale(1)'">
+		<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
+		Télécharger le jeu (HTML)
+	</button>
+</div>
+<script type="text/javascript">
+(function () {
+	"use strict";
+	var btn = document.getElementById("dl_html_btn");
+	if (!btn || btn.dataset.bound) return;
+	btn.dataset.bound = "1";
+	btn.addEventListener("click", function () {
+		var original = btn.style.opacity;
+		btn.disabled = true;
+		btn.style.opacity = "0.6";
+		fetch(location.href, { cache: "no-cache" }).then(function (r) {
+			if (!r.ok) throw new Error("HTTP " + r.status);
+			return r.blob();
+		}).then(function (blob) {
+			var file = new Blob([blob], { type: "text/html" });
+			var url = URL.createObjectURL(file);
+			var a = document.createElement("a");
+			a.href = url;
+			a.download = "eaglercraft.html";
+			document.body.appendChild(a);
+			a.click();
+			a.remove();
+			setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+		}).catch(function (e) {
+			alert("Le téléchargement a échoué : " + ((e && e.message) || e));
+		}).finally(function () {
+			btn.disabled = false;
+			btn.style.opacity = original;
+		});
+	});
+})();
+</script>
+
 </body>
 </html>
